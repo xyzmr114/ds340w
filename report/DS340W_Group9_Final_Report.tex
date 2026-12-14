@@ -19,11 +19,11 @@
 \maketitle
 
 \begin{abstract}
-\textit{In short, a lightweight tree-based model can tell, 10 to 30 days ahead, which farm fields in Maharashtra will be bare after harvest -- about as accurately as a large neural network, and clearly better than simply assuming a field still looks the way it last did.}
+\textit{In short, a lightweight tree model can tell, 10 to 30 days ahead, which fields in Maharashtra will be bare after harvest, about as accurately as a large neural network.}
 
-Compressed biogas (CBG) plants that run on crop residue need to know when fields will be harvested and left with exposed residue. We forecast the Normalized Difference Tillage Index (NDTI), a shortwave-infrared proxy for residue cover, one to three dekads (ten-day periods) ahead on post-harvest cropland across Maharashtra, India, from 20\,m Sentinel-2 composites. Models were trained on 2018--2022, selected on 2023 and tested on the 2024 and 2025 monsoon-season (kharif) harvests in \finNTestBlocks{} grid blocks from held-out groups of neighbouring grid cells, scored only where a cropland pixel is clear and not green (NDVI below 0.30) at the target dekad.
+Compressed biogas plants that run on crop residue need that estimate. We forecast the Normalized Difference Tillage Index (NDTI), a shortwave-infrared proxy for residue cover, one to three dekads ahead from 20\,m Sentinel-2 composites. Models trained on 2018--2022 and selected on 2023 were tested on the 2024 and 2025 kharif harvests in \finNTestBlocks{} held-out blocks, scoring only cropland pixels that are clear and non-green (NDVI below 0.30) at the target dekad.
 
-A quantile gradient-boosting model (GBM) reaches a mean absolute error (MAE) of \finGbmMAE{} on \finNPixelForecasts{} pixel forecasts, beating both persistence (\finPersMAE) and climatology (\finClimMAE) in every test block; because much of its edge over persistence comes from fields that were still green at the last observation, climatology -- against which the pooled MAE reduction is \finxGbmRelMAEVsClim\% -- is the fairer comparison. A much larger neural network, ConvLSTM, performs no better than the GBM (block-level Wilcoxon $p=\finConvLSTMVsGbmP$), and a newer architecture, Earthformer, performs worse than both. Weather inputs did not improve the GBM.
+A quantile gradient-boosting model (GBM) reaches a mean absolute error of \finGbmMAE{} on \finNPixelForecasts{} pixel forecasts, against \finClimMAE{} for climatology and \finPersMAE{} for persistence, and beats climatology in every test block. Because \finyGreenGainShare\% of its gain over persistence comes from fields still green at the last observation, climatology is the fairer comparison. A much larger ConvLSTM performs no better than the GBM (Wilcoxon $p=\finConvLSTMVsGbmP$), Earthformer performs worse than both, and weather inputs did not improve the GBM.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -78,6 +78,14 @@ Cropland is WorldCover 2021 class 40~\cite{worldcover}, resampled onto each cube
 Season $Y$ runs from 11 September of year $Y$ to 31 January of year $Y{+}1$ (14 dekads). A forecast is issued at the end of dekad $t$, using the six composites up to and including $t$; issue dekads are those starting 1 November through 21 December, six per season. Each forecast predicts dekads $t{+}1$, $t{+}2$ and $t{+}3$ (leads $L=1,2,3$).
 
 \section{Methods}
+
+\begin{figure}[t]
+\centering\includegraphics[width=\columnwidth]{fig_pipeline.pdf}
+\caption{System diagram. Sentinel-2 scenes are cloud-masked and composited into dekadal stacks for each block and season. Six dekads up to the issue date feed five training-free baselines, ridge, a quantile GBM, ConvLSTM and Earthformer, and every model is scored on the same cropland pixels that are clear and non-green at the target dekad.}
+\label{fig:pipeline}
+\end{figure}
+
+Fig.~\ref{fig:pipeline} summarises the path from scene search to scored forecast.
 \subsection{Target and scoring mask}
 For a pixel with SWIR reflectances $\rho_{11}$ and $\rho_{12}$ (Sentinel-2 bands B11 and B12) and red and narrow near-infrared reflectances $\rho_{4}$ and $\rho_{8A}$,
 \begin{equation}
@@ -128,6 +136,9 @@ Pixels within a block are correlated and units overlap in time, so inference use
 
 \subsection{Seeds}
 Each neural model was trained with seeds 340, 341 and 342. The aggregate for an architecture is the mean of the three per-seed metrics; the seed forecasts were never averaged into an ensemble. ConvLSTM seed 341 was resumed after an interruption, and Earthformer seed 341 was re-scored from its best checkpoint after a crash; neither is bit-for-bit reproducible.
+
+\subsection{Compute}
+Development and pilot runs used NCSA Delta under allocation BIDP between September and October 2026: 192 batch jobs that consumed about 7,400 CPU core-hours and 53 GPU-hours on A100, A40 and H200 nodes, for prototype cube building and model tests. The final models reported here were trained and scored on one workstation. The feature-based evaluation (extraction, fitting and scoring) took about 1.5 hours of CPU time, and the six neural runs took \finxNeuralTrainHours{} GPU hours on one 12\,GB GPU.
 
 \section{Results}
 Fig.~\ref{fig:headline} gives the headline comparison before the detailed breakdowns below: on pooled test pixels, the GBM and ConvLSTM reach the lowest and statistically indistinguishable MAE, Earthformer trails both, and all three beat the climatology and persistence baselines.
@@ -293,16 +304,18 @@ The comparison between families is not information-equal: the feature-based mode
 \section{Conclusion}
 For one-to-three-dekad forecasts of NDTI on post-harvest cropland in Maharashtra, a GBM on per-pixel issue-time features was as accurate as ConvLSTM and more accurate than Earthformer. The GBM reached an MAE of \finGbmMAE{} against \finClimMAE{} for climatology, \finxGbmRelMAEVsClim\% lower, and was better than climatology in all \finNTestBlocks{} test blocks, while ConvLSTM was statistically tied with it ($p=\finConvLSTMVsGbmP$). Because the gain over persistence is concentrated in forecasts issued on still-green fields, the gain over climatology should guide use. A light model on open Sentinel-2 data could be used to rank parts of a catchment by expected NDTI, although we did not evaluate ranking skill and the index is not a tonnage.
 
+Technologically, the study shows that a small, interpretable model on open satellite data can match a much larger neural network for this task, which lowers the compute and data barrier for agricultural planning in data-sparse regions. For India's CBG programme, a forecast of where fields will be bare can help procurement teams time scouting and baling crews, reduce idle capacity at plants and support farmer income from residue sales. The index remains a proxy for residue cover, not tonnage, and any collection plan must account for fodder and bedding uses that compete for the same residue.
+
 A GBM restricted to the six-dekad window or neural models given the season-to-date features would separate information access from architecture, and a ConvLSTM with 1$\times$1 kernels would test whether spatial context helps. For operational use, the forecasts would also need a model of the probability that a field is bare by a given dekad and field calibration of NDTI against residue mass.
 
 \section*{Use of AI Tools}
 Generative AI tools were used for copy editing, LaTeX formatting, and routine code assistance. The authors designed the study, reviewed all outputs, and are responsible for the content.
 
 \section*{Code and Data Availability}
-The code and scripts that generate every number, table and figure are submitted with this report; the input data are open.
+The code and scripts that generate every number, table and figure are submitted with this report, and the processed data are staged on NCSA Delta at \url{/projects/bidp/hrathi1/ds340w_final/local_data}. The README gives the environment, the exact commands and a check that reproduces every reported number from the shipped result files. The input data are open.
 
 \section*{Author Contributions}
-Abstract, Introduction (I), Study Area and Data (III), Methods (IV): H. Rathi. Related Work (II), Experimental Design (V): T. Wang. Results (VI), Discussion (VII), Conclusion (VIII): H. Rathi and T. Wang. H. Rathi built the data pipeline and ran the experiments. Time contributed: H. Rathi about 20 hours, T. Wang about 10 hours.
+H. Rathi designed and built the data pipeline (block selection, Sentinel-2 cubes, weather), wrote the evaluation and training code, ran the experiments, produced the analysis and figures, and wrote the abstract, introduction, study area and data, methods, results and discussion sections (about 20 hours). T. Wang contributed the related work and the experimental design, reviewed the results and text, and co-wrote the discussion and conclusion (about 10 hours). Both authors reviewed all outputs and are responsible for the content.
 
 \begin{thebibliography}{99}
 \bibitem{satat} Ministry of Petroleum and Natural Gas, Government of India, ``Sustainable Alternative Towards Affordable Transportation (SATAT),'' 2018. Accessed: Oct. 2026. [Online]. Available: \url{https://satat.co.in}

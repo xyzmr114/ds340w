@@ -44,9 +44,23 @@ git -C ext/earthformer checkout 7732b03
 The neural models need a CUDA GPU (the reported runs used one 12 GB RTX 3060; six runs took about 26 GPU hours).
 Everything else runs on CPU.
 
+On NCSA Delta the environment used for the submitted runs is already built. For the CPU steps:
+
+```bash
+source /projects/bidp/hrathi1/cbg_biomass/venv/bin/activate
+```
+
+For the neural models (PyTorch 2.8 with CUDA), on a GPU node:
+
+```bash
+source /projects/bidp/hrathi1/cbg_biomass/venv_models/bin/activate
+```
+
+The quick check in Section 3 was run with the CPU environment on Delta and reproduced every macro.
+
 ### 2. Data location
 
-The Sentinel-2 cubes, weather files and caches (about 45 GB) are not in the repository. All scripts read them from
+The Sentinel-2 cubes, weather files and caches (about 18 GB) are not in the repository. All scripts read them from
 one folder, set with an environment variable:
 
 ```bash
@@ -54,7 +68,8 @@ export DS340W_DATA=/path/to/ds340w_data      # default if unset: <repo>/local_da
 ```
 
 **Data status at submission.** The processed data are staged on Delta in allocation `bidp` at
-`/projects/bidp/hrathi1/ds340w_final/local_data`, readable by the allocation group. Set
+`/projects/bidp/hrathi1/ds340w_final/local_data`, readable by the allocation group. It holds the 426 block-season
+Sentinel-2 cubes, the ERA5 and CHIRPS weather series, and the feature caches (about 18 GB). Set
 `export DS340W_DATA=/projects/bidp/hrathi1/ds340w_final/local_data` to use it. If that path is unavailable:
 
 - Section 3 reproduces every number in the report from the result files included here, with no data.
@@ -76,7 +91,7 @@ for exactly the blocks in the report.
 ### 3. Quick check: every number in the report from the shipped result files (no data, no GPU, seconds)
 
 ```bash
-pip install numpy==2.5.3 pandas==3.0.6 scipy==1.18.1 matplotlib==3.11.2   # enough for this check
+pip install numpy==2.5.3 pandas==3.0.6 scipy==1.18.1 matplotlib==3.11.2   # or use the Delta CPU environment above
 bash tools/check_reproduction.sh
 ```
 
