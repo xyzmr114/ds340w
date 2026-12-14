@@ -132,7 +132,3 @@ The trained models are attached to the
 
 The release notes describe the checkpoint contents and show how to load them.
 
-## Use of AI tools
-
-Generative AI tools were used for copy editing, LaTeX formatting, and routine code assistance. The authors
-designed the study, reviewed all outputs, and are responsible for the content.
