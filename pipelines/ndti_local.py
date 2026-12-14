@@ -27,6 +27,7 @@ import argparse
 import json
 import os
 import time
+from paths import DATA  # data folder; set DS340W_DATA to change it
 
 import dask
 import numpy as np
@@ -39,7 +40,7 @@ from harvest_dekads import dekads
 from mh_grid import bbox as block_bbox   # all-Maharashtra block ids (mh_grid.py)
 from s2io import search_s2
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "local_data", "harvest20")
+OUT = os.path.join(DATA, "harvest20")
 SCL_BAD = [0, 1, 3, 8, 9, 10, 11]
 HALF = 6400.0   # one 12.8 km x 12.8 km window (640 x 640 px at 20 m) centred in each block
 

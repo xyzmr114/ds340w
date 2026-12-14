@@ -24,13 +24,14 @@ import argparse
 import csv
 import json
 import os
+from paths import DATA  # data folder; set DS340W_DATA to change it
 
 import numpy as np
 from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import Ridge
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CUBES = os.path.join(HERE, "..", "local_data", "harvest20")
+CUBES = os.path.join(DATA, "harvest20")
 OUT = os.path.join(HERE, "..", "results_v2", "ndti_local")
 T_IN, LEADS, NDVI_MAX = 6, (1, 2, 3), 0.30
 TRAIN, VAL, TEST = [2018, 2019, 2020, 2021, 2022], [2023], [2024, 2025]

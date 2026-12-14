@@ -17,6 +17,7 @@ Output: ../local_data/harvest20v2/blk_<B>_<Y>.npz and wc_<B>.npy
 import argparse
 import os
 import time
+from paths import DATA  # data folder; set DS340W_DATA to change it
 
 import dask
 import numpy as np
@@ -30,7 +31,7 @@ from mh_grid import bbox as block_bbox
 from ndti_local import HALF, SCL_BAD, block_crs, read_worldcover
 from s2io import search_s2
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "local_data", "harvest20v2")
+OUT = os.path.join(DATA, "harvest20v2")
 BANDS = ["red", "nir08", "swir16", "swir22"]
 
 

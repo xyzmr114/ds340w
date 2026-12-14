@@ -47,6 +47,7 @@ import pickle
 import time
 import warnings
 from concurrent.futures import ProcessPoolExecutor
+from paths import DATA  # data folder; set DS340W_DATA to change it
 
 import numpy as np
 import pandas as pd
@@ -58,10 +59,10 @@ from mh_grid import superblock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-CUBES = os.path.join(ROOT, "local_data", "harvest20v2")
-CACHE = os.path.join(ROOT, "local_data", "cache_final")
-WX2 = os.path.join(ROOT, "local_data", "weather_v2")
-WX1 = os.path.join(ROOT, "local_data", "weather")
+CUBES = os.path.join(DATA, "harvest20v2")
+CACHE = os.path.join(DATA, "cache_final")
+WX2 = os.path.join(DATA, "weather_v2")
+WX1 = os.path.join(DATA, "weather")
 PLAN = os.path.join(ROOT, "results_v2", "ndti_local", "plan.json")
 CACHE_VER = 1
 # all-NaN windows/dekads are expected (no clear observation); their NaN results are handled explicitly

@@ -3,6 +3,7 @@ pandas==3.0.6
 scipy==1.18.1
 scikit-learn==1.9.1
 torch==2.14.1
+einops==0.8.2  # used by the Earthformer code in ext/earthformer
 matplotlib==3.11.2
 xarray==2026.9.0
 dask==2026.8.0

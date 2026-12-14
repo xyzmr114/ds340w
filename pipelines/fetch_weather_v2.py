@@ -15,6 +15,7 @@ atomically (tmp + os.replace).
 import json, os, sys, time, urllib.error, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
+from paths import DATA  # data folder; set DS340W_DATA to change it
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "pipelines"))
@@ -23,8 +24,8 @@ import fetch_chirps as FC  # noqa: E402  (reuse ClimateSERV client: poly, run, S
 
 D0, D1 = date(2018, 8, 1), date(2026, 1, 31)
 DAYS = [(D0 + timedelta(i)).isoformat() for i in range((D1 - D0).days + 1)]
-OUT = os.path.join(ROOT, "local_data", "weather_v2")
-OLD = os.path.join(ROOT, "local_data", "weather")
+OUT = os.path.join(DATA, "weather_v2")
+OLD = os.path.join(DATA, "weather")
 OM = "https://archive-api.open-meteo.com/v1/archive"
 VARS = ["precipitation_sum", "temperature_2m_mean", "soil_moisture_0_to_7cm_mean"]
 # Open-Meteo free tier weights a call by days/14 * vars/10 (~59 "calls" here; limit 600/min,

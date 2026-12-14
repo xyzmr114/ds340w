@@ -12,16 +12,17 @@ Writes ../results_v2/ndti_local/plan.json and ../local_data/harvest20/tasks.txt
 import argparse
 import json
 import os
+from paths import DATA  # data folder; set DS340W_DATA to change it
 
 import numpy as np
 
 from mh_grid import blocks, split_of
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-CF = os.path.join(HERE, "..", "local_data", "harvest20", "cropfrac.json")
+CF = os.path.join(DATA, "harvest20", "cropfrac.json")
 OUT = os.path.join(HERE, "..", "results_v2", "ndti_local")
 MIN_CROP = 0.30
-SEASONS = {"test": [2018, 2019, 2020, 2021, 2022, 2024, 2025], "train": [2018, 2019, 2020, 2021, 2022],
+SEASONS = {"test": [2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025], "train": [2018, 2019, 2020, 2021, 2022],
            "val": [2023]}
 
 
@@ -38,12 +39,32 @@ def allocate(counts, k):
     return alloc
 
 
+def write_tasks(plan):
+    """One "block season" pair per line for tools/run_ndti_cubes_v2.sh."""
+    os.makedirs(os.path.join(DATA, "harvest20"), exist_ok=True)
+    path = os.path.join(DATA, "harvest20", "tasks.txt")
+    with open(path, "w") as fh:
+        # test seasons first so scoring can start early; then train, then val
+        for split in ("test", "train", "val"):
+            for y in sorted(SEASONS[split], key=lambda y: (y not in (2024, 2025), y)):
+                for b in plan[split]:
+                    fh.write(f"{b} {y}\n")
+    print("wrote", path)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--test", type=int, default=32)
     ap.add_argument("--train", type=int, default=32)
     ap.add_argument("--val", type=int, default=10)
+    ap.add_argument("--tasks-only", action="store_true",
+                    help="write tasks.txt from the shipped plan.json without re-selecting blocks")
     a = ap.parse_args()
+    if a.tasks_only:
+        write_tasks(json.load(open(os.path.join(OUT, "plan.json"))))
+        return
+    old = os.path.join(OUT, "plan.json")
+    fast_test = json.load(open(old)).get("fast_test") if os.path.exists(old) else None
     cf = {int(k): v for k, v in json.load(open(CF)).items()}
     rng = np.random.default_rng(340)
     plan = {"min_cropfrac": MIN_CROP, "division": {}, "cropfrac": {}, "eligible": {}}
@@ -62,14 +83,11 @@ def main():
         for b in chosen:
             plan["division"][str(b)] = next(d for bb, _, d in blocks() if bb == b)
             plan["cropfrac"][str(b)] = cf[b]
+    if fast_test is not None:
+        plan["fast_test"] = fast_test  # the 16 development blocks; used by fetch_chirps.py and final_extra.py
     os.makedirs(OUT, exist_ok=True)
     json.dump(plan, open(os.path.join(OUT, "plan.json"), "w"), indent=1)
-    with open(os.path.join(HERE, "..", "local_data", "harvest20", "tasks.txt"), "w") as fh:
-        # test seasons first so scoring can start early; then train, then val
-        for split in ("test", "train", "val"):
-            for y in sorted(SEASONS[split], key=lambda y: (y not in (2024, 2025), y)):
-                for b in plan[split]:
-                    fh.write(f"{b} {y}\n")
+    write_tasks(plan)
     for s in ("test", "train", "val"):
         print(s, len(plan[s]), {d: sum(plan['division'][str(b)] == d for b in plan[s]) for d in plan['eligible'][s]},
               "eligible", plan["eligible"][s])

@@ -64,6 +64,7 @@ import subprocess
 import sys
 import time
 import warnings
+from paths import DATA  # data folder; set DS340W_DATA to change it
 
 import numpy as np
 import torch
@@ -90,7 +91,7 @@ EF_ROOT = os.path.join(ROOT, "ext", "earthformer")
 sys.path.insert(0, os.path.join(EF_ROOT, "src"))
 import ndti_eval_local as E  # noqa: E402
 
-E.CUBES = os.path.join(ROOT, "local_data", "harvest20v2")      # v2 cubes; E.load / E.crop_mask read here
+E.CUBES = os.path.join(DATA, "harvest20v2")      # v2 cubes; E.load / E.crop_mask read here
 import final_eval as FE  # noqa: E402  (row schema + scored-row reference; reads harvest20v2 itself)
 from mh_grid import superblock  # noqa: E402
 
@@ -101,7 +102,7 @@ warnings.filterwarnings("ignore", message=".*use_reentrant.*")
 warnings.filterwarnings("ignore", message=".*None of the inputs have requires_grad.*")
 
 CUBES = E.CUBES
-CACHE = os.path.join(ROOT, "local_data", "neural_cache_v2")
+CACHE = os.path.join(DATA, "neural_cache_v2")
 PLAN = os.path.join(ROOT, "results_v2", "ndti_local", "plan.json")
 OUT_BASE = os.path.join(ROOT, "results_v2", "final")
 P, NT, W = 128, 25, 640                       # tile size, tiles per window, window size

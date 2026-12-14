@@ -9,6 +9,7 @@ CHIRPS 0.05 deg daily grid as server-side polygon averages:
 import json, os, sys, time, urllib.request, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
+from paths import DATA  # data folder; set DS340W_DATA to change it
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "pipelines"))
@@ -18,7 +19,7 @@ API = "https://climateserv.servirglobal.net/api/"
 SRC = (API + "submitDataRequest/?datatype=0(UCSB CHIRPS Rainfall, 0.05deg daily)"
        "&intervaltype=0&operationtype=5(avg)&geometry=<polygon>")
 D0, D1 = date(2024, 8, 1), date(2026, 1, 31)
-OUT = os.path.join(ROOT, "local_data", "weather")
+OUT = os.path.join(DATA, "weather")
 
 
 def poly(x0, y0, x1, y1):
